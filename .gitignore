@@ -1,0 +1,77 @@
+# Personal workspace registry (not part of the application)
+KNOWLEDGE-REGISTRY.yaml
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.env
+.env.test
+.env.local
+.env.cutover-bak
+# Ignore all data/ contents but track community templates (product source)
+data/*
+!data/templates/
+data/templates/*
+!data/templates/*.json
+# Track agent meta yamls and hook shipping defaults (non-secret config)
+!data/agents/
+data/agents/*
+!data/agents/*.yaml
+!data/vault-default-services.json
+!data/vault-credential-opt-in.json
+*.db
+.ruff_cache/
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+.DS_Store
+.claude/
+
+# Playwright MCP artifacts (browser snapshots + console logs)
+.playwright-mcp/
+docker-compose.override.yml
+
+# Production deploy: real overlay + Caddyfile carry your domain; the *.example
+# templates are tracked, these are not.
+docker-compose.prod.yml
+/Caddyfile
+
+# Syncthing
+.stfolder/
+.stversions/
+.stignore
+*.sync-conflict-*
+
+# LangGraph dev server local state
+.langgraph_api/
+
+# Local workflow journals (workflow-capture)
+_worklogs/
+
+# Local-only scratch: continuation prompts, session handoffs, notes (never committed)
+.local/
+
+# === Secrets & credentials (auto-added by batch manager) ===
+.env
+*.env
+*.env.*
+.env.local
+.env.production
+.env.staging
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+service-account*.json
+terraform.tfvars
+terraform.tfvars.json
+.kubeconfig
+kubeconfig
+# === End secrets ===

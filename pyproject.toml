@@ -1,0 +1,119 @@
+[project]
+name = "ageniusdesk"
+version = "0.4.4"
+description = "AgeniusDesk — the command center for automation operators. Multi-instance n8n management, real-time error tracking, AI-assisted debugging, Code Lab."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    {name = "Michael Frostbutter"},
+]
+keywords = ["n8n", "dashboard", "workflow", "automation", "monitoring"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Monitoring",
+]
+
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "httpx>=0.27.0",
+    "aiosqlite>=0.20.0",
+    "pydantic-settings>=2.5.0",
+    "websockets>=13.0",
+    "python-multipart>=0.0.9",
+    "cryptography>=42.0.0",
+    "mcp>=1.2.0",
+    "aiodocker>=0.21.0",
+    # OTLP receiver: generated OpenTelemetry protobuf schema (pulls in protobuf).
+    # n8n's native OTel exporter speaks HTTP/Protobuf only, so the embedded
+    # observability receiver must decode ExportTraceServiceRequest.
+    "opentelemetry-proto>=1.25.0",
+    # Provided to community modules for robust YouTube caption/transcript
+    # extraction (the youtube-research module uses it in-process; no GPU, no
+    # sidecar). Pure-Python; kept current for YouTube's frequent changes.
+    "yt-dlp>=2025.1.1",
+]
+
+[project.optional-dependencies]
+# AI assistant: LLM providers, function calling, MCP client, and optional
+# Qdrant RAG over the knowledge module. The Docker image installs this extra.
+assistant = [
+    "qdrant-client>=1.12.0",
+    "anthropic>=0.40.0",
+    "openai>=1.50.0",
+    "fastembed>=0.4.0",
+]
+# Agent Fleet community module: the LangGraph agent stack. NOT in the default
+# image. Build with AGD_EXTRAS="assistant,langgraph" (or pip install '.[langgraph]')
+# to run the agent-fleet community module in_process. Pins match a clean-venv
+# resolution verified against the assistant extra's anthropic / pydantic v2.
+langgraph = [
+    "langgraph==1.2.4",
+    "langchain-core==1.4.6",
+    "langchain-anthropic==1.4.5",
+    "langchain-openai>=1.0.0,<2.0.0",
+    "langsmith==0.8.14",
+    "pydantic-ai==1.99.0",
+]
+# Offsite backup: push workflow snapshots to S3-compatible object storage
+# (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, self-hosted MinIO). NOT in the
+# default image; install with '.[s3]' (or AGD_EXTRAS="...,s3") to enable a
+# remote backup destination. minio-py is a light S3 client; the whole point of
+# the extra is to keep the default image lean.
+s3 = [
+    "minio>=7.2.0",
+]
+dev = [
+    "ruff>=0.7.0",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24.0",
+    "respx>=0.21.0",
+    "minio>=7.2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Mfrostbutter/ageniusdesk-ce"
+Issues = "https://github.com/Mfrostbutter/ageniusdesk-ce/issues"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+norecursedirs = ["backend", "frontend", "data", "build", "node_modules"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+# Pre-existing long-line (E501) debt, baselined so CI can gate on `ruff check`
+# without a repo-wide reformat. These are intentionally-long strings (LLM tool
+# descriptions, n8n error messages, iframe examples, log lines, SQL). Tracked in
+# docs/code-review/2026-07-01-cross-module-review.md; tighten opportunistically.
+[tool.ruff.lint.per-file-ignores]
+"backend/config_overlay.py" = ["E501"]
+"backend/modules/assistant/workspace_tools.py" = ["E501"]
+"backend/modules/docker_mgr/deployer.py" = ["E501"]
+"backend/modules/errors/collector.py" = ["E501"]
+"backend/modules/messages/collector.py" = ["E501"]
+"backend/modules/n8n_proxy/client.py" = ["E501"]
+"backend/modules/n8n_proxy/router.py" = ["E501"]
+"backend/modules/player/music_router.py" = ["E501"]
+"tests/test_error_handler_install.py" = ["E501"]
+
+# Intentionally package NO Python modules: `pip install .` installs only the
+# declared dependencies. The host runs `backend` from the source tree (the
+# Dockerfile COPYs it; cwd is on sys.path), so `backend` is NOT placed in
+# site-packages. That is what lets a sandboxed community-module worker exclude
+# the host source from its sys.path and have `import backend` actually fail.
+# See docs/specs/2026-06-27-out-of-process-backend-isolation.md (Section 5.4).
+[tool.setuptools]
+packages = []
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
